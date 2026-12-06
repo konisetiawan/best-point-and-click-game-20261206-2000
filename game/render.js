@@ -67,19 +67,49 @@ function rectOf(spot) {
   };
 }
 
-function drawGlint(ctx, rect, pulse, strength) {
-  const alpha = strength * (0.18 + pulse * 0.32);
+function drawSparkle(ctx, cx, cy, size, alpha) {
+  if (size <= 0.4) return;
   ctx.save();
-  ctx.strokeStyle = `rgba(255, 205, 92, ${alpha})`;
-  ctx.lineWidth = strength > 0.6 ? 3 : 1.5;
-  ctx.shadowColor = `rgba(255, 190, 60, ${Math.min(1, alpha + 0.25)})`;
-  ctx.shadowBlur = 6 + pulse * 12 * strength;
+  ctx.translate(cx, cy);
+  ctx.fillStyle = `rgba(255, 238, 172, ${alpha})`;
+  ctx.shadowColor = 'rgba(255, 214, 120, 0.9)';
+  ctx.shadowBlur = 6;
+  ctx.beginPath();
+  ctx.moveTo(0, -size);
+  ctx.quadraticCurveTo(size * 0.16, -size * 0.16, size, 0);
+  ctx.quadraticCurveTo(size * 0.16, size * 0.16, 0, size);
+  ctx.quadraticCurveTo(-size * 0.16, size * 0.16, -size, 0);
+  ctx.quadraticCurveTo(-size * 0.16, -size * 0.16, 0, -size);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawGlint(ctx, rect, pulse, strength, time) {
+  const t = time || 0;
+  const alpha = 0.55 + 0.45 * pulse;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 210, 92, ${alpha})`;
+  ctx.lineWidth = 3;
+  ctx.shadowColor = `rgba(255, 190, 60, ${alpha})`;
+  ctx.shadowBlur = 8 + pulse * 10;
   roundedPath(ctx, rect.x - 3, rect.y - 3, rect.w + 6, rect.h + 6, 10);
   ctx.stroke();
   if (strength > 0.6) {
     ctx.fillStyle = `rgba(255, 226, 150, ${0.06 + pulse * 0.07})`;
     ctx.fill();
   }
+  const corners = [
+    [rect.x - 3, rect.y - 3],
+    [rect.x + rect.w + 3, rect.y - 3],
+    [rect.x - 3, rect.y + rect.h + 3],
+    [rect.x + rect.w + 3, rect.y + rect.h + 3],
+  ];
+  corners.forEach(([cx, cy], index) => {
+    const size = 3.5 + 2.5 * (0.5 + 0.5 * Math.sin(t * 0.009 + index * 1.7));
+    const twinkle = 0.6 + 0.4 * (0.5 + 0.5 * Math.sin(t * 0.012 + index * 2.1));
+    drawSparkle(ctx, cx, cy, size, twinkle);
+  });
   ctx.restore();
 }
 
@@ -107,11 +137,11 @@ function drawHotspotGlints(ctx, state, hover) {
   const hoveredId = hover && hover.id !== 'floor' ? hover.id : null;
   for (const spot of spots) {
     const rect = rectOf(spot);
-    if (rect.w && rect.h) drawGlint(ctx, rect, pulse, 0.26);
+    if (rect.w && rect.h) drawGlint(ctx, rect, pulse, 0.26, state.time);
   }
   if (hoveredId) {
     const match = spots.find((spot) => spot.id === hoveredId);
-    if (match) drawGlint(ctx, rectOf(match), pulse, 1);
+    if (match) drawGlint(ctx, rectOf(match), pulse, 1, state.time);
     if (hover.label) drawLabelPill(ctx, hover);
   }
 }
